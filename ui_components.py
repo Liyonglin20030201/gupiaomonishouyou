@@ -17,34 +17,45 @@ class KLineChart:
         self.chart_width = width - self.padding_left - self.padding_right
         self.chart_height = height - self.padding_top - self.padding_bottom
 
-    def clear(self):
+        self.last_stock_code = None
+        self.last_min_price = None
+        self.last_max_price = None
+
+    def clear_all(self):
         self.canvas.delete("all")
-
-    def draw_grid(self, min_price: float, max_price: float):
-        self.canvas.create_rectangle(
-            self.padding_left, self.padding_top,
-            self.width - self.padding_right, self.height - self.padding_bottom,
-            fill="#1a1a2e", outline="#444"
-        )
-
-        for i in range(5):
-            y = self.padding_top + i * (self.chart_height / 4)
-            self.canvas.create_line(
-                self.padding_left, y, self.width - self.padding_right, y,
-                fill="#333", dash=(2, 2)
-            )
-            price = max_price - i * (max_price - min_price) / 4
-            self.canvas.create_text(
-                self.padding_left - 5, y,
-                text=f"{price:.2f}", fill="#aaa", anchor="e"
-            )
+        self.last_stock_code = None
+        self.last_min_price = None
+        self.last_max_price = None
 
     def price_to_y(self, price: float, min_price: float, max_price: float) -> float:
         if max_price == min_price:
             return self.padding_top + self.chart_height / 2
         return self.padding_top + self.chart_height * (1 - (price - min_price) / (max_price - min_price))
 
-    def draw_candlesticks(self, opens: np.ndarray, highs: np.ndarray, lows: np.ndarray, closes: np.ndarray):
+    def draw_grid(self, min_price: float, max_price: float):
+        self.canvas.create_rectangle(
+            self.padding_left, self.padding_top,
+            self.width - self.padding_right, self.height - self.padding_bottom,
+            fill="#1a1a2e", outline="#444",
+            tags=("grid",)
+        )
+
+        for i in range(5):
+            y = self.padding_top + i * (self.chart_height / 4)
+            self.canvas.create_line(
+                self.padding_left, y, self.width - self.padding_right, y,
+                fill="#333", dash=(2, 2),
+                tags=("grid",)
+            )
+            price = max_price - i * (max_price - min_price) / 4
+            self.canvas.create_text(
+                self.padding_left - 5, y,
+                text=f"{price:.2f}", fill="#aaa", anchor="e",
+                tags=("grid",)
+            )
+
+    def draw_candlesticks(self, opens: np.ndarray, highs: np.ndarray, lows: np.ndarray, closes: np.ndarray,
+                           min_price: float, max_price: float):
         if len(opens) == 0:
             return
 
@@ -57,12 +68,7 @@ class KLineChart:
         if len(opens) == 0:
             return
 
-        min_price = min(lows) * 0.995
-        max_price = max(highs) * 1.005
         n = len(opens)
-
-        self.draw_grid(min_price, max_price)
-
         candle_width = max(8, (self.chart_width - 20) / n * 0.6)
         candle_gap = (self.chart_width - 20) / n
 
@@ -86,7 +92,7 @@ class KLineChart:
                 color = "#2ed573"
                 fill_color = "#2ed573"
 
-            self.canvas.create_line(x, high_y, x, low_y, fill=color, width=1)
+            self.canvas.create_line(x, high_y, x, low_y, fill=color, width=1, tags=("candle",))
 
             body_top = min(open_y, close_y)
             body_bottom = max(open_y, close_y)
@@ -94,13 +100,13 @@ class KLineChart:
                 self.canvas.create_line(
                     x - candle_width / 2, body_top,
                     x + candle_width / 2, body_top,
-                    fill=color, width=1
+                    fill=color, width=1, tags=("candle",)
                 )
             else:
                 self.canvas.create_rectangle(
                     x - candle_width / 2, body_top,
                     x + candle_width / 2, body_bottom,
-                    outline=color, fill=fill_color
+                    outline=color, fill=fill_color, tags=("candle",)
                 )
 
     def draw_ma_lines(self, ma5: np.ndarray, ma10: np.ndarray, closes: np.ndarray,
@@ -133,7 +139,7 @@ class KLineChart:
                 self.canvas.create_line(
                     points5[i][0], points5[i][1],
                     points5[i + 1][0], points5[i + 1][1],
-                    fill="#feca57", width=1.5
+                    fill="#feca57", width=1.5, tags=("ma",)
                 )
 
         if len(points10) > 1:
@@ -141,25 +147,25 @@ class KLineChart:
                 self.canvas.create_line(
                     points10[i][0], points10[i][1],
                     points10[i + 1][0], points10[i + 1][1],
-                    fill="#54a0ff", width=1.5
+                    fill="#54a0ff", width=1.5, tags=("ma",)
                 )
 
     def draw_chart(self, df, stock_code: str, stock_name: str):
-        self.clear()
-
         if df is None or df.empty:
+            self.clear_all()
             self.canvas.create_text(
                 self.width / 2, self.height / 2,
-                text="暂无数据", fill="#888", font=("Arial", 14)
+                text="暂无数据", fill="#888", font=("Arial", 14), tags=("title",)
             )
             return
 
         opens, highs, lows, closes, ma5, ma10 = TechnicalIndicators.prepare_chart_data(df)
 
         if len(closes) == 0:
+            self.clear_all()
             self.canvas.create_text(
                 self.width / 2, self.height / 2,
-                text="数据不足", fill="#888", font=("Arial", 14)
+                text="数据不足", fill="#888", font=("Arial", 14), tags=("title",)
             )
             return
 
@@ -171,8 +177,21 @@ class KLineChart:
             min_price = 0
             max_price = 100
 
-        self.draw_grid(min_price, max_price)
-        self.draw_candlesticks(opens, highs, lows, closes)
+        stock_changed = (self.last_stock_code != stock_code)
+        price_range_changed = (self.last_min_price != min_price) or (self.last_max_price != max_price)
+
+        if stock_changed or price_range_changed:
+            self.clear_all()
+            self.draw_grid(min_price, max_price)
+            self.last_stock_code = stock_code
+            self.last_min_price = min_price
+            self.last_max_price = max_price
+        else:
+            self.canvas.delete("candle")
+            self.canvas.delete("ma")
+            self.canvas.delete("title")
+
+        self.draw_candlesticks(opens, highs, lows, closes, min_price, max_price)
         self.draw_ma_lines(ma5, ma10, closes, min_price, max_price)
 
         current_price = closes[-1] if len(closes) > 0 else 0
@@ -185,18 +204,21 @@ class KLineChart:
 
         self.canvas.create_text(
             self.padding_left, 10,
-            text=title_text, fill="#fff", font=("Arial", 12, "bold"), anchor="w"
+            text=title_text, fill="#fff", font=("Arial", 12, "bold"), anchor="w",
+            tags=("title",)
         )
         self.canvas.create_text(
             self.width - self.padding_right, 10,
             text=price_text,
             fill="#ff4757" if change >= 0 else "#2ed573",
-            font=("Arial", 10), anchor="e"
+            font=("Arial", 10), anchor="e",
+            tags=("title",)
         )
 
         self.canvas.create_text(
             self.width / 2, self.height - 20,
-            text="MA5(黄色)  MA10(蓝色)", fill="#888", font=("Arial", 9)
+            text="MA5(黄色)  MA10(蓝色)", fill="#888", font=("Arial", 9),
+            tags=("title",)
         )
 
 

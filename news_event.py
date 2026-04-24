@@ -73,17 +73,20 @@ class NewsEventManager:
         if event.target_type == "market":
             for code in stocks:
                 current_offset = self.market_generator.get_price_offset(code)
-                self.market_generator.set_price_offset(code, current_offset + event.price_offset)
+                new_offset = max(-0.10, min(0.10, current_offset + event.price_offset))
+                self.market_generator.set_price_offset(code, new_offset)
         elif event.target_type == "industry":
             for code, stock in stocks.items():
                 if stock['industry'] == event.target_value:
                     current_offset = self.market_generator.get_price_offset(code)
-                    self.market_generator.set_price_offset(code, current_offset + event.price_offset)
+                    new_offset = max(-0.10, min(0.10, current_offset + event.price_offset))
+                    self.market_generator.set_price_offset(code, new_offset)
         elif event.target_type == "stock":
             code = event.target_value
             if code in stocks:
                 current_offset = self.market_generator.get_price_offset(code)
-                self.market_generator.set_price_offset(code, current_offset + event.price_offset)
+                new_offset = max(-0.10, min(0.10, current_offset + event.price_offset))
+                self.market_generator.set_price_offset(code, new_offset)
 
     def clear_event_effect(self):
         if not self.current_event:

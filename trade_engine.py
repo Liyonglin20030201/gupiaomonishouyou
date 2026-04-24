@@ -22,6 +22,12 @@ class TradeEngine:
         if not stock:
             return False, f"股票代码 {stock_code} 不存在"
 
+        current_price = self.market_generator.get_current_price(stock_code)
+        if current_price:
+            max_buy_price = current_price * 1.03
+            if price > max_buy_price:
+                return False, f"买入价格不能高于当前市价的3%。当前市价: {current_price:.2f}，最高可买入: {max_buy_price:.2f}"
+
         total_amount = quantity * price
         current_cash = self.db_manager.get_current_cash()
 
@@ -40,6 +46,12 @@ class TradeEngine:
         stock = self.market_generator.stocks.get(stock_code)
         if not stock:
             return False, f"股票代码 {stock_code} 不存在"
+
+        current_price = self.market_generator.get_current_price(stock_code)
+        if current_price:
+            min_sell_price = current_price * 0.97
+            if price < min_sell_price:
+                return False, f"卖出价格不能低于当前市价的3%。当前市价: {current_price:.2f}，最低可卖出: {min_sell_price:.2f}"
 
         available = self.position_manager.get_available_quantity(stock_code)
         if quantity > available:

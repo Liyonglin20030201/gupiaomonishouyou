@@ -136,10 +136,36 @@ class MarketDataGenerator:
 
     def get_order_book(self, stock_code: str) -> Dict[str, Any]:
         price = self.current_prices.get(stock_code, 10.0)
-        bid_prices = [round(price * (1 - i * 0.002), 2) for i in range(1, 6)]
-        ask_prices = [round(price * (1 + i * 0.002), 2) for i in range(1, 6)]
-        bid_quantities = [int(np.random.uniform(100, 2000)) * 100 for _ in range(5)]
-        ask_quantities = [int(np.random.uniform(100, 2000)) * 100 for _ in range(5)]
+        stock = self.stocks.get(stock_code)
+
+        if stock:
+            volatility = stock['volatility']
+            price_step = max(0.001, volatility * 0.5)
+        else:
+            price_step = 0.002
+
+        bid_prices = []
+        ask_prices = []
+
+        for i in range(1, 6):
+            bid_price = round(price * (1 - i * price_step), 2)
+            bid_prices.append(bid_price)
+
+            ask_price = round(price * (1 + i * price_step), 2)
+            ask_prices.append(ask_price)
+
+        base_qty = int(np.random.uniform(100, 500)) * 100
+        bid_quantities = []
+        ask_quantities = []
+
+        for i in range(5):
+            depth_multiplier = 1 + i * 0.5
+            qty_variation = np.random.uniform(0.7, 1.3)
+            bid_qty = int(base_qty * depth_multiplier * qty_variation)
+            bid_quantities.append(int(round(bid_qty / 100) * 100))
+
+            ask_qty = int(base_qty * depth_multiplier * qty_variation)
+            ask_quantities.append(int(round(ask_qty / 100) * 100))
 
         return {
             'bid': list(zip(bid_prices, bid_quantities)),

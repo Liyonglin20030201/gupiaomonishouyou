@@ -287,21 +287,45 @@ class OrderBookPanel:
         self._create_widgets()
 
     def _create_widgets(self):
-        for i in range(5, 0, -1):
-            frame = tk.Frame(self.frame)
-            frame.pack(fill=tk.X, pady=1)
-            tk.Label(frame, text=f"卖{i}", width=4, fg="#2ed573").pack(side=tk.LEFT)
-            tk.Label(frame, text="--", width=10, name=f"ask_{i}_price", fg="#2ed573").pack(side=tk.LEFT)
-            tk.Label(frame, text="--", width=12, name=f"ask_{i}_qty", fg="#888").pack(side=tk.LEFT)
+        row = 0
 
-        tk.Frame(self.frame, height=2, bg="#444").pack(fill=tk.X, pady=3)
+        for i in range(5, 0, -1):
+            tk.Label(self.frame, text=f"卖{i}", width=4, fg="#2ed573").grid(row=row, column=0, padx=2, pady=1)
+
+            price_label = tk.Label(
+                self.frame, text="--", width=10, fg="#2ed573"
+            )
+            price_label.grid(row=row, column=1, padx=2, pady=1)
+            setattr(self, f"ask_{i}_price", price_label)
+
+            volume_label = tk.Label(
+                self.frame, text="--", width=12, fg="#888"
+            )
+            volume_label.grid(row=row, column=2, padx=2, pady=1)
+            setattr(self, f"ask_{i}_volume", volume_label)
+
+            row += 1
+
+        separator = tk.Frame(self.frame, height=2, bg="#444")
+        separator.grid(row=row, column=0, columnspan=3, sticky="ew", pady=3)
+        row += 1
 
         for i in range(1, 6):
-            frame = tk.Frame(self.frame)
-            frame.pack(fill=tk.X, pady=1)
-            tk.Label(frame, text=f"买{i}", width=4, fg="#ff4757").pack(side=tk.LEFT)
-            tk.Label(frame, text="--", width=10, name=f"bid_{i}_price", fg="#ff4757").pack(side=tk.LEFT)
-            tk.Label(frame, text="--", width=12, name=f"bid_{i}_qty", fg="#888").pack(side=tk.LEFT)
+            tk.Label(self.frame, text=f"买{i}", width=4, fg="#ff4757").grid(row=row, column=0, padx=2, pady=1)
+
+            price_label = tk.Label(
+                self.frame, text="--", width=10, fg="#ff4757"
+            )
+            price_label.grid(row=row, column=1, padx=2, pady=1)
+            setattr(self, f"bid_{i}_price", price_label)
+
+            volume_label = tk.Label(
+                self.frame, text="--", width=12, fg="#888"
+            )
+            volume_label.grid(row=row, column=2, padx=2, pady=1)
+            setattr(self, f"bid_{i}_volume", volume_label)
+
+            row += 1
 
     def update(self, order_book: Dict[str, Any]):
         bid = order_book.get('bid', [])
@@ -310,23 +334,19 @@ class OrderBookPanel:
         for i in range(5):
             if i < len(bid):
                 price, qty = bid[i]
-                price_widget = self.frame.nametowidget(f"bid_{i+1}_price")
-                qty_widget = self.frame.nametowidget(f"bid_{i+1}_qty")
-                price_widget.config(text=f"{price:.2f}")
-                qty_widget.config(text=f"{qty:,}")
+                getattr(self, f"bid_{i+1}_price").config(text=f"{price:.2f}")
+                getattr(self, f"bid_{i+1}_volume").config(text=f"{qty:,}")
             else:
-                self.frame.nametowidget(f"bid_{i+1}_price").config(text="--")
-                self.frame.nametowidget(f"bid_{i+1}_qty").config(text="--")
+                getattr(self, f"bid_{i+1}_price").config(text="--")
+                getattr(self, f"bid_{i+1}_volume").config(text="--")
 
             if i < len(ask):
                 price, qty = ask[i]
-                price_widget = self.frame.nametowidget(f"ask_{i+1}_price")
-                qty_widget = self.frame.nametowidget(f"ask_{i+1}_qty")
-                price_widget.config(text=f"{price:.2f}")
-                qty_widget.config(text=f"{qty:,}")
+                getattr(self, f"ask_{i+1}_price").config(text=f"{price:.2f}")
+                getattr(self, f"ask_{i+1}_volume").config(text=f"{qty:,}")
             else:
-                self.frame.nametowidget(f"ask_{i+1}_price").config(text="--")
-                self.frame.nametowidget(f"ask_{i+1}_qty").config(text="--")
+                getattr(self, f"ask_{i+1}_price").config(text="--")
+                getattr(self, f"ask_{i+1}_volume").config(text="--")
 
     def pack(self, **kwargs):
         self.frame.pack(**kwargs)

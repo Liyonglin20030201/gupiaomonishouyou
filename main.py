@@ -321,7 +321,25 @@ class StockTradingGame:
             return
 
         order_book = self.market_generator.get_order_book(self.selected_stock_code)
-        self.order_book_panel.update(order_book)
+        bid = order_book.get('bid', [])
+        ask = order_book.get('ask', [])
+
+        for i in range(5):
+            if i < len(bid):
+                price, qty = bid[i]
+                getattr(self.order_book_panel, f"bid_{i+1}_price").config(text=f"{price:.2f}")
+                getattr(self.order_book_panel, f"bid_{i+1}_volume").config(text=f"{qty:,}")
+            else:
+                getattr(self.order_book_panel, f"bid_{i+1}_price").config(text="--")
+                getattr(self.order_book_panel, f"bid_{i+1}_volume").config(text="--")
+
+            if i < len(ask):
+                price, qty = ask[i]
+                getattr(self.order_book_panel, f"ask_{i+1}_price").config(text=f"{price:.2f}")
+                getattr(self.order_book_panel, f"ask_{i+1}_volume").config(text=f"{qty:,}")
+            else:
+                getattr(self.order_book_panel, f"ask_{i+1}_price").config(text="--")
+                getattr(self.order_book_panel, f"ask_{i+1}_volume").config(text="--")
 
     def refresh_dashboard(self):
         assets = self.position_manager.get_total_assets()
